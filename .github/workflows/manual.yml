@@ -6,9 +6,9 @@ build:
 runs on: ubuntu latest
 steps:
 - name: Checkout
-uses: actions/checkout at v4
+uses: actions/checkout@v4
 - name: Set up Python
-uses: actions/setup Python at v5
+uses: actions/setup Python@v5
 with:
 python version: '3.x'
 - name: Run mods
