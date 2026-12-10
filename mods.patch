@@ -1,0 +1,65 @@
+--- orig/Earth.smali	2026-12-10 09:13:17.943722421 +0000
++++ deliver/patched_files/Earth.smali	2026-12-10 09:13:38.995003046 +0000
+@@ -727,7 +727,7 @@
+ .method public o0OO000()Z
+     .locals 0
+ 
+-    const/4 p0, 0x0
++    const/4 p0, 0x1
+ 
+     return p0
+ .end method
+@@ -823,7 +823,7 @@
+ .method public oo0oO0()Z
+     .locals 0
+ 
+-    const/4 p0, 0x0
++    const/4 p0, 0x1
+ 
+     return p0
+ .end method
+--- orig/ActivityBase$ActivityHandler.smali	2026-12-10 09:13:17.944966887 +0000
++++ deliver/patched_files/ActivityBase$ActivityHandler.smali	2026-12-10 09:13:38.996016082 +0000
+@@ -265,42 +265,6 @@
+ 
+     .line 22
+     :pswitch_9
+-    new-instance p1, Lcom/android/camera/fragment/dialog/CameraExitHintDialogFragment;
+-
+-    invoke-direct {p1}, Lcom/android/camera/fragment/dialog/CameraExitHintDialogFragment;-><init>()V
+-
+-    const/4 v0, 0x3
+-
+-    .line 23
+-    invoke-virtual {p1, v0}, Lcom/android/camera/fragment/dialog/CameraExitHintDialogFragment;->setErrorType(I)V
+-
+-    .line 24
+-    invoke-virtual {p1, v3, v2}, Landroidx/fragment/app/DialogFragment;->setStyle(II)V
+-
+-    .line 25
+-    invoke-virtual {p0}, Landroidx/fragment/app/FragmentActivity;->getSupportFragmentManager()Landroidx/fragment/app/FragmentManager;
+-
+-    move-result-object p0
+-
+-    invoke-virtual {p0}, Landroidx/fragment/app/FragmentManager;->beginTransaction()Landroidx/fragment/app/FragmentTransaction;
+-
+-    move-result-object p0
+-
+-    .line 26
+-    invoke-virtual {p0, p1, v1}, Landroidx/fragment/app/FragmentTransaction;->add(Landroidx/fragment/app/Fragment;Ljava/lang/String;)Landroidx/fragment/app/FragmentTransaction;
+-
+-    move-result-object p0
+-
+-    .line 27
+-    invoke-virtual {p0}, Landroidx/fragment/app/FragmentTransaction;->commitAllowingStateLoss()I
+-
+-    new-array p0, v6, [Ljava/lang/Object;
+-
+-    const-string/jumbo p1, "onThermalNotification finish activity after 3 seconds"
+-
+-    .line 28
+-    invoke-static {v5, p1, p0}, Lcom/android/camera/log/Log;->w(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+-
+     goto :goto_1
+ 
+     .line 29
