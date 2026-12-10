@@ -30,3 +30,4 @@ jobs:
     # Runs a single command using the runners shell
     - name: python apply mods.py
       run: python apply mods.py
+      - uses: actions/checkout@v3
