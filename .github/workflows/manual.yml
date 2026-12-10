@@ -1,43 +1,122 @@
 
-name: Android Camera APK Build
+name: Build Redmi 12C Camera APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+    inputs:
+      extra_flags:
+        description: "Optional experimental flags (leave empty)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Android APK
+    name: Patch and Build Camera APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
-      - name: Checkout Source Code
+      - name: Checkout Patch Kit
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Check Required Files
+        run: |
+          test -f apply_mods.py
+          python3 --version
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Download Original Camera Source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p input extracted output
+          gh release download source \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "Camera_Code.zip" \
+            --dir input
 
-      - name: Grant Gradle Permission
-        run: chmod +x gradlew
+          test -s input/Camera_Code.zip
+          unzip -q input/Camera_Code.zip -d extracted
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Find Android Project
+        run: |
+          MANIFEST=$(find extracted -name AndroidManifest.xml \
+            -type f -print -quit)
 
-      - name: Upload APK
+          if [ -z "$MANIFEST" ]; then
+            echo "ERROR: AndroidManifest.xml not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$MANIFEST")
+
+          if [ ! -f "$PROJECT_DIR/apktool.yml" ]; then
+            echo "ERROR: apktool.yml missing"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project: $PROJECT_DIR"
+
+      - name: Install APK Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool unzip zip
+
+      - name: Apply Camera Modifications
+        env:
+          EXTRA_FLAGS: ${{ inputs.extra_flags }}
+        run: |
+          if [ -n "$EXTRA_FLAGS" ]; then
+            python3 apply_mods.py "$PROJECT_DIR" \
+              --enable "$EXTRA_FLAGS"
+          else
+            python3 apply_mods.py "$PROJECT_DIR"
+          fi
+
+      - name: Build Unsigned APK
+        run: |
+          apktool b "$PROJECT_DIR" \
+            -o output/Camera-Redmi12C-unsigned.apk
+
+          test -s output/Camera-Redmi12C-unsigned.apk
+
+      - name: Setup Android Signing Tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build Tools
+        run: |
+          sdkmanager "build-tools;35.0.0"
+
+      - name: Sign APK
+        run: |
+          keytool -genkeypair \
+            -keystore camera-debug.keystore \
+            -storepass android \
+            -keypass android \
+            -alias camera \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Camera Build"
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks camera-debug.keystore \
+            --ks-key-alias camera \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out output/Camera-Redmi12C-mod.apk \
+            output/Camera-Redmi12C-unsigned.apk
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify \
+            output/Camera-Redmi12C-mod.apk
+
+      - name: Upload Final APK
         uses: actions/upload-artifact@v4
         with:
-          name: Camera-App-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Camera-Redmi12C-mod
+          path: output/Camera-Redmi12C-mod.apk
           if-no-files-found: error
           retention-days: 14
