@@ -13,7 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build: defaults:
+           run:
+working-directory: .'
     name: Patch and Build Camera APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
